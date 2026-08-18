@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeGa.id - Smart Lele Galon</title>
+  <!-- Paho MQTT -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+    .header img {
+      height: 60px;
+    }
+    .header h1 {
+      font-size: 28px;
+      color: #1a3a4a;
+      letter-spacing: 1px;
+    }
+    .connection-status {
+      background: #e74c3c;
+      color: #fff;
+      padding: 6px 15px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .connection-status.online { background: #27ae60; }
+    .container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 25px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding: 20px;
+      transition: 0.2s;
+    }
+    .card:hover { box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
+    .card h2 {
+      font-size: 22px;
+      color: #1a3a4a;
+      border-bottom: 2px solid #e9edf2;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+    }
+    .level-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+    .level-bar {
+      flex: 1;
+      height: 22px;
+      background: #ecf0f1;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .level-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2ecc71, #27ae60);
+      border-radius: 20px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+    .level-label {
+      font-size: 18px;
+      font-weight: bold;
+      min-width: 50px;
+      text-align: right;
+      color: #2c3e50;
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+    .status-item {
+      text-align: center;
+      font-size: 13px;
+      color: #34495e;
+    }
+    .status-item .label { display: block; font-weight: 600; }
+    .status-item .value {
+      display: inline-block;
+      padding: 2px 12px;
+      border-radius: 12px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+    .value.on { background: #27ae60; color: #fff; }
+    .value.off { background: #e74c3c; color: #fff; }
+    .value.closed { background: #95a5a6; color: #fff; }
+    .value.open { background: #f39c12; color: #fff; }
+
+    .controls {
+      margin: 15px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f3f5;
+      padding: 6px 12px;
+      border-radius: 30px;
+      font-size: 14px;
+    }
+    .toggle-group button {
+      border: none;
+      background: #bdc3c7;
+      color: #fff;
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .toggle-group button.active { background: #27ae60; }
+    .toggle-group button.inactive { background: #e74c3c; }
+
+    .schedule-section {
+      margin-top: 15px;
+      border-top: 1px dashed #dce1e8;
+      padding-top: 12px;
+    }
+    .schedule-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .schedule-row input[type="time"] {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 14px;
+      width: 120px;
+    }
+    .schedule-row button {
+      background: #3498db;
+      border: none;
+      color: #fff;
+      padding: 4px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .schedule-row button:hover { background: #2980b9; }
+    .footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #7f8c8d;
+      font-size: 14px;
+    }
+    @media (max-width: 700px) {
+      .header h1 { font-size: 22px; }
+      .container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="assets/logo.png" alt="Logo Lele Galon" onerror="this.style.display='none'">
+    <h1>🐟 LeGa.id — Smart Lele Galon</h1>
+    <div id="connectionStatus" class="connection-status">⛔ Terputus</div>
+  </div>
+
+  <div class="container" id="pondContainer">
+    <!-- Dynamic cards will be inserted here by JS -->
+  </div>
+
+  <div class="footer">
+    <p>Powered by HiveMQ Cloud & Vercel | Data real‑time via MQTT</p>
+  </div>
+
+  <script>
+    // ==================== KONFIGURASI MQTT ====================
+    const broker = {
+      host: '15bd2c53c9fd47e5a4502e8d9c51bc80.s1.eu.hivemq.cloud',   // Ganti dengan server Anda
+      port: 8884,                           // WebSocket port (TLS)
+      username: 'LeGaTech.id',            // Ganti
+      password: 'LeleGalon2026'             // Ganti
+    };
+    const clientId = 'web_' + Math.random().toString(16).substr(2, 8);
+    const topicStatus = 'legale/status';
+    const topicCmd = 'legale/cmd';
+
+    // ==================== STATE ====================
+    let mqttClient;
+    let pondData = {
+      0: { level: 0, in: false, out: false, feed: false, schedule: ['00:00:00','00:00:00','00:00:00'] },
+      1: { level: 0, in: false, out: false, feed: false, schedule: ['00:00:00','00:00:00','00:00:00'] },
+      2: { level: 0, in: false, out: false, feed: false, schedule: ['00:00:00','00:00:00','00:00:00'] }
+    };
+
+    // ==================== DOM REFS ====================
+    const container = document.getElementById('pondContainer');
+    const statusDiv = document.getElementById('connectionStatus');
+
+    // ==================== RENDER UI ====================
+    function renderPonds() {
+      let html = '';
+      for (let i=0; i<3; i++) {
+        const p = pondData[i];
+        const level = p.level >= 0 ? p.level : '--';
+        const fill = p.level >= 0 ? p.level : 0;
+        const inClass = p.in ? 'on' : 'off';
+        const inText = p.in ? 'ON' : 'OFF';
+        const outClass = p.out ? 'on' : 'off';
+        const outText = p.out ? 'ON' : 'OFF';
+        const feedClass = p.feed ? 'open' : 'closed';
+        const feedText = p.feed ? 'Terbuka' : 'Tertutup';
+
+        html += `
+        <div class="card" id="card-${i}">
+          <h2>Kolam ${i+1}</h2>
+          <div class="level-section">
+            <span style="font-size:14px;color:#555;">Level Air</span>
+            <div class="level-bar">
+              <div class="level-fill" style="width:${fill}%;"></div>
+            </div>
+            <span class="level-label">${level}%</span>
+          </div>
+          <div class="status-grid">
+            <div class="status-item"><span class="label">Air Masuk</span><span class="value ${inClass}">${inText}</span></div>
+            <div class="status-item"><span class="label">Air Keluar</span><span class="value ${outClass}">${outText}</span></div>
+            <div class="status-item"><span class="label">Pakan</span><span class="value ${feedClass}">${feedText}</span></div>
+          </div>
+
+          <div class="controls">
+            <div class="toggle-group">
+              <span>Masuk</span>
+              <button class="${p.in ? 'active' : 'inactive'}" onclick="toggleRelay(${i*2}, ${!p.in})">${p.in ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="toggle-group">
+              <span>Keluar</span>
+              <button class="${p.out ? 'active' : 'inactive'}" onclick="toggleRelay(${i*2+1}, ${!p.out})">${p.out ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="toggle-group">
+              <span>Pakan</span>
+              <button class="${p.feed ? 'active' : 'inactive'}" onclick="toggleServo(${i})">${p.feed ? 'Tutup' : 'Buka'}</button>
+            </div>
+          </div>
+
+          <div class="schedule-section">
+            <div style="font-weight:600;margin-bottom:6px;font-size:14px;">Jadwal Pakan</div>
+            ${[0,1,2].map(idx => `
+              <div class="schedule-row">
+                <span>Jadwal ${idx+1}</span>
+                <input type="time" id="time-${i}-${idx}" value="${p.schedule[idx].substring(0,5)}" step="1">
+                <button onclick="saveSchedule(${i}, ${idx})">Simpan</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    // ==================== MQTT ====================
+    function connectMQTT() {
+      mqttClient = new Paho.MQTT.Client(broker.host, broker.port, clientId);
+      mqttClient.onConnectionLost = onConnectionLost;
+      mqttClient.onMessageArrived = onMessageArrived;
+
+      const options = {
+        userName: broker.username,
+        password: broker.password,
+        useSSL: true,
+        onSuccess: onConnect,
+        onFailure: onFailure
+      };
+      mqttClient.connect(options);
+    }
+
+    function onConnect() {
+      statusDiv.className = 'connection-status online';
+      statusDiv.textContent = '✅ Terhubung';
+      mqttClient.subscribe(topicStatus);
+    }
+
+    function onFailure(err) {
+      statusDiv.className = 'connection-status';
+      statusDiv.textContent = '⛔ Gagal koneksi';
+      console.error('MQTT connection failed:', err);
+      setTimeout(connectMQTT, 5000);
+    }
+
+    function onConnectionLost(response) {
+      statusDiv.className = 'connection-status';
+      statusDiv.textContent = '⛔ Terputus';
+      setTimeout(connectMQTT, 5000);
+    }
+
+    function onMessageArrived(message) {
+      try {
+        const data = JSON.parse(message.payloadString);
+        // Update pond data
+        const pondKeys = ['pond1', 'pond2', 'pond3'];
+        pondKeys.forEach((key, idx) => {
+          const p = data[key];
+          if (p) {
+            pondData[idx].level = p.level;
+            pondData[idx].in = p.in;
+            pondData[idx].out = p.out;
+            pondData[idx].feed = p.feed;
+          }
+          // jadwal
+          const schedKey = 'schedule' + (idx+1);
+          if (data[schedKey]) {
+            pondData[idx].schedule = data[schedKey];
+          }
+        });
+        renderPonds();
+        // Update input time values
+        for (let i=0; i<3; i++) {
+          for (let j=0; j<3; j++) {
+            const el = document.getElementById(`time-${i}-${j}`);
+            if (el) {
+              const val = pondData[i].schedule[j] || '00:00:00';
+              el.value = val.substring(0,5);
+            }
+          }
+        }
+      } catch(e) {
+        console.warn('Invalid JSON received:', e);
+      }
+    }
+
+    // ==================== KONTROL ====================
+    function toggleRelay(ch, state) {
+      // state adalah nilai boolean yang diinginkan
+      const msg = JSON.stringify({ action: 'relay', ch: ch, state: state });
+      mqttClient.send(topicCmd, msg, 0, false);
+      // update UI sementara (akan disinkron via MQTT)
+      const pondIdx = Math.floor(ch/2);
+      if (ch%2 === 0) pondData[pondIdx].in = state;
+      else pondData[pondIdx].out = state;
+      renderPonds();
+    }
+
+    function toggleServo(pond) {
+      const newState = !pondData[pond].feed;
+      const msg = JSON.stringify({ action: 'servo', pond: pond, state: newState });
+      mqttClient.send(topicCmd, msg, 0, false);
+      pondData[pond].feed = newState;
+      renderPonds();
+    }
+
+    function saveSchedule(pond, index) {
+      const el = document.getElementById(`time-${pond}-${index}`);
+      if (!el) return;
+      let val = el.value;
+      if (val === '') return;
+      // tambahkan detik ":00" jika belum
+      if (val.length === 5) val += ':00';
+      const msg = JSON.stringify({ action: 'schedule', pond: pond, index: index, time: val });
+      mqttClient.send(topicCmd, msg, 0, false);
+      // update lokal
+      pondData[pond].schedule[index] = val;
+      renderPonds();
+    }
+
+    // ==================== INISIALISASI ====================
+    renderPonds();
+    connectMQTT();
+
+    // refresh setiap 10 detik (jika data tidak update)
+    setInterval(() => {
+      // republish status? tidak perlu, ESP32 sudah publish sendiri
+    }, 10000);
+  </script>
+</body>
+</html>
