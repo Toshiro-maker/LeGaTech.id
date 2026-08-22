@@ -57,7 +57,10 @@
             <div id="time-display" class="clock-time">--:--:--</div>
         </div>
         <div class="logos"><img src="logo.png" alt="Logos"></div>
-        <div class="feed-level"><div>Level Pakan</div><h2 id="global-feed-level">--%</h2></div>
+        <div class="feed-level">
+            <div>Level Pakan</div>
+            <h2 id="global-feed-level">--%</h2>
+        </div>
     </div>
     <div class="title-section">
         <h1>Smart Lele Galon Project</h1>
@@ -66,6 +69,7 @@
     <div class="ponds-container" id="ponds-container"></div>
 
     <script>
+        // Jam & Tanggal Real-time
         function updateClock() {
             const now = new Date();
             document.getElementById('date-display').innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
@@ -74,11 +78,15 @@
         setInterval(updateClock, 1000);
         updateClock();
 
+        // Render Kartu Kolam 1 sampai 3
         const pondsContainer = document.getElementById('ponds-container');
         for (let i = 1; i <= 3; i++) {
             pondsContainer.innerHTML += `
                 <div class="pond-card" id="pond-${i}">
-                    <div class="pond-header"><h2>Kolam ${i}</h2><div class="water-level">Level Air<br><span id="level-k${i}">--%</span></div></div>
+                    <div class="pond-header">
+                        <h2>Kolam ${i}</h2>
+                        <div class="water-level">Level Air<br><span id="level-k${i}">--%</span></div>
+                    </div>
                     <div class="status-row"><span>Air Masuk :</span><span id="text-in-k${i}">OFF</span></div>
                     <div class="status-row"><span>Air Keluar :</span><span id="text-out-k${i}">OFF</span></div>
                     <div class="status-row"><span>Pakan :</span><span id="text-feed-k${i}">Tertutup</span></div>
@@ -101,20 +109,26 @@
             `;
         }
 
+        // Fungsi Memperbarui UI Web Berdasarkan Data JSON MQTT
         function updateUI(data) {
+            // Update Level Pakan Utama di Header
             if (data.feed_level !== undefined) {
-                document.getElementById('global-feed-level').innerText = `${data.feed_level}%`;
+                document.getElementById('global-feed-level').innerText = data.feed_level + "%";
             }
+
+            // Update Kolam 1, 2, dan 3
             for (let i = 1; i <= 3; i++) {
                 let pondData = data[`pond${i}`];
                 if (pondData) {
-                    document.getElementById(`level-k${i}`).innerText = `${pondData.level}%`;
+                    // Menampilkan persentase level air di kotak masing-masing kolam
+                    document.getElementById(`level-k${i}`).innerText = pondData.level + "%";
                     
-                    // Memperbaiki teks status agar sinkron dengan nilai ON/OFF
+                    // Status teks Air Masuk, Air Keluar, dan Pakan
                     document.getElementById(`text-in-k${i}`).innerText = pondData.in ? "ON" : "OFF";
                     document.getElementById(`text-out-k${i}`).innerText = pondData.out ? "ON" : "OFF";
                     document.getElementById(`text-feed-k${i}`).innerText = pondData.feed ? "Terbuka" : "Tertutup";
 
+                    // Status posisi toggle switch
                     document.getElementById(`toggle-in-k${i}`).checked = pondData.in;
                     document.getElementById(`toggle-out-k${i}`).checked = pondData.out;
                     document.getElementById(`toggle-feed-k${i}`).checked = pondData.feed;
@@ -122,24 +136,46 @@
             }
         }
 
+        // Konfigurasi Paho MQTT Client
         const mqttHost = "15bd2c53c9fd47e5a4502e8d9c51bc80.s1.eu.hivemq.cloud";
-        const mqttPort = 8884;
+        const mqttPort = 8884; // Port WSS WebSocket Secure HiveMQ
         let mqttClient = new Paho.MQTT.Client(mqttHost, mqttPort, "/mqtt", "WebClient_" + Math.random().toString(16).substr(2, 8));
 
-        mqttClient.onConnectionLost = (res) => { document.getElementById("mqtt-status").innerText = "Terputus"; document.getElementById("mqtt-status").className = "status-terputus"; };
-        mqttClient.onMessageArrived = (msg) => { if (msg.destinationName === "legale/status") updateUI(JSON.parse(msg.payloadString)); };
+        mqttClient.onConnectionLost = (res) => {
+            let statusEl = document.getElementById("mqtt-status");
+            statusEl.innerText = "Terputus";
+            statusEl.className = "status-terputus";
+        };
+
+        mqttClient.onMessageArrived = (msg) => {
+            if (msg.destinationName === "legale/status") {
+                try {
+                    let jsonData = JSON.parse(msg.payloadString);
+                    console.log("Data Diterima dari ESP32:", jsonData); // Cek F12 Console browser jika ingin melihat data masuk
+                    updateUI(jsonData);
+                } catch(e) {
+                    console.error("Gagal parse JSON:", e);
+                }
+            }
+        };
 
         mqttClient.connect({
             useSSL: true,
             userName: "LeGaTech.id",
             password: "LeleGalon2026",
             onSuccess: () => {
-                document.getElementById("mqtt-status").innerText = "Terhubung";
-                document.getElementById("mqtt-status").className = "status-terhubung";
+                let statusEl = document.getElementById("mqtt-status");
+                statusEl.innerText = "Terhubung";
+                statusEl.className = "status-terhubung";
                 mqttClient.subscribe("legale/status");
+                console.log("Berhasil terhubung ke MQTT Cloud!");
+            },
+            onFailure: (err) => {
+                console.error("Koneksi MQTT Gagal:", err);
             }
         });
 
+        // Fungsi Kirim Perintah ke ESP32
         function sendRelayCommand(pondNum, type, state) {
             let ch = ((pondNum - 1) * 2) + (type === 'in' ? 0 : 1);
             publishCmd({ action: "relay", ch: ch, state: state });
@@ -157,7 +193,7 @@
                     publishCmd({ action: "schedule", pond: pondNum - 1, index: j, time: timeVal });
                 }
             }
-            alert(`Jadwal Kolam ${pondNum} disimpan!`);
+            alert(`Jadwal Kolam ${pondNum} berhasil dikirim!`);
         }
 
         function publishCmd(obj) {
@@ -165,6 +201,8 @@
                 let message = new Paho.MQTT.Message(JSON.stringify(obj));
                 message.destinationName = "legale/cmd";
                 mqttClient.send(message);
+            } else {
+                alert("Gagal mengirim perintah: Terputus dari Cloud.");
             }
         }
     </script>
