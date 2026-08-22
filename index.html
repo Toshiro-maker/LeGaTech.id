@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Lele Galon Project</title>
-    <!-- Paho MQTT Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
     <style>
         :root {
@@ -18,247 +17,79 @@
             padding: 20px;
             color: #000;
         }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        .clock-container {
-            font-size: 1.2rem;
-            font-weight: bold;
-        }
-        .clock-time {
-            font-size: 2rem;
-        }
-        .logos img {
-            height: 60px;
-            border-radius: 30px;
-            border: 3px solid #000;
-            background-color: white;
-        }
-        .feed-level {
-            text-align: right;
-            font-size: 1.2rem;
-            font-weight: bold;
-        }
-        .feed-level h2 {
-            font-size: 2rem;
-            margin: 0;
-        }
-        .title-section {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        .title-section h1 {
-            margin: 0 0 10px 0;
-            font-size: 2.5rem;
-        }
-        .status-conn {
-            font-size: 1.2rem;
-            font-weight: bold;
-        }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .clock-container { font-size: 1.2rem; font-weight: bold; }
+        .clock-time { font-size: 2rem; }
+        .logos img { height: 60px; border-radius: 30px; border: 3px solid #000; background-color: white; }
+        .feed-level { text-align: right; font-size: 1.2rem; font-weight: bold; }
+        .feed-level h2 { font-size: 2rem; margin: 0; }
+        .title-section { text-align: center; margin-bottom: 30px; }
+        .title-section h1 { margin: 0 0 10px 0; font-size: 2.5rem; }
+        .status-conn { font-size: 1.2rem; font-weight: bold; }
         .status-terputus { color: #E74C3C; }
         .status-terhubung { color: #27AE60; }
-        
-        .ponds-container {
-            display: flex;
-            justify-content: space-around;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-        .pond-card {
-            border: var(--box-border);
-            border-radius: 20px;
-            padding: 15px;
-            width: 30%;
-            min-width: 300px;
-            background-color: transparent;
-        }
-        .pond-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: var(--box-border);
-            padding-bottom: 10px;
-            margin-bottom: 10px;
-        }
+        .ponds-container { display: flex; justify-content: space-around; gap: 20px; flex-wrap: wrap; }
+        .pond-card { border: var(--box-border); border-radius: 20px; padding: 15px; width: 30%; min-width: 300px; background-color: transparent; }
+        .pond-header { display: flex; justify-content: space-between; align-items: center; border-bottom: var(--box-border); padding-bottom: 10px; margin-bottom: 10px; }
         .pond-header h2 { margin: 0; font-size: 2rem; }
         .water-level { text-align: center; font-weight: bold; font-size: 1.2rem; }
-        
-        .status-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 1.2rem;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        
-        .control-section, .schedule-section {
-            border-top: var(--box-border);
-            margin-top: 15px;
-            padding-top: 10px;
-            text-align: center;
-        }
-        .control-section h3, .schedule-section h3 {
-            margin-top: 0;
-            margin-bottom: 15px;
-        }
-        .toggles {
-            display: flex;
-            justify-content: space-around;
-        }
-        .toggle-btn {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            font-weight: bold;
-        }
-        
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 60px;
-            height: 34px;
-            margin-top: 5px;
-        }
+        .status-row { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: bold; margin-bottom: 5px; }
+        .control-section, .schedule-section { border-top: var(--box-border); margin-top: 15px; padding-top: 10px; text-align: center; }
+        .toggles { display: flex; justify-content: space-around; }
+        .toggle-btn { display: flex; flex-direction: column; align-items: center; font-weight: bold; }
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; margin-top: 5px; }
         .switch input { opacity: 0; width: 0; height: 0; }
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: #ccc;
-            transition: .4s;
-            border-radius: 34px;
-            border: 2px solid #000;
-        }
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 22px; width: 22px;
-            left: 4px; bottom: 4px;
-            background-color: white;
-            transition: .4s;
-            border-radius: 50%;
-        }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; border: 2px solid #000; }
+        .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
         input:checked + .slider.green { background-color: #2ECC71; }
         input:checked + .slider.red { background-color: #E74C3C; }
         input:checked + .slider.yellow { background-color: #F1C40F; }
         input:checked + .slider:before { transform: translateX(26px); }
-        
-        .schedule-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            font-weight: bold;
-        }
-        .schedule-row input[type="time"] {
-            font-family: inherit;
-            font-size: 1rem;
-            background: transparent;
-            border: none;
-            outline: none;
-            font-weight: bold;
-            border-bottom: 1px dashed #000;
-        }
-        .save-btn {
-            background-color: #2ECC71;
-            border: 2px solid #000;
-            border-radius: 20px;
-            padding: 5px 20px;
-            font-weight: bold;
-            font-size: 1.1rem;
-            cursor: pointer;
-            margin-top: 10px;
-            transition: 0.2s;
-        }
-        .save-btn:hover { background-color: #27AE60; color: white; }
-
-        @media (max-width: 1024px) {
-            .pond-card { width: 100%; margin-bottom: 20px; }
-            .logos img { height: 40px; }
-        }
+        .schedule-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: bold; }
+        .schedule-row input[type="time"] { font-family: inherit; font-size: 1rem; background: transparent; border: none; outline: none; font-weight: bold; border-bottom: 1px dashed #000; }
+        .save-btn { background-color: #2ECC71; border: 2px solid #000; border-radius: 20px; padding: 5px 20px; font-weight: bold; font-size: 1.1rem; cursor: pointer; margin-top: 10px; }
     </style>
 </head>
 <body>
-
-    <!-- Header -->
     <div class="header">
         <div class="clock-container">
             <div id="date-display">--</div>
             <div id="time-display" class="clock-time">--:--:--</div>
         </div>
-        <div class="logos">
-            <img src="Cuplikan layar 2026-08-10 011437.png" alt="Logos Institusi">
-        </div>
-        <div class="feed-level">
-            <div>Level Pakan</div>
-            <h2 id="global-feed-level">--%</h2>
-        </div>
+        <div class="logos"><img src="logo.png" alt="Logos"></div>
+        <div class="feed-level"><div>Level Pakan</div><h2 id="global-feed-level">--%</h2></div>
     </div>
-
-    <!-- Title -->
     <div class="title-section">
         <h1>Smart Lele Galon Project</h1>
         <div class="status-conn">Status Koneksi Cloud: <span id="mqtt-status" class="status-terputus">Terputus</span></div>
     </div>
-
-    <!-- Ponds -->
     <div class="ponds-container" id="ponds-container"></div>
 
     <script>
-        // ================= JAM & TANGGAL =================
         function updateClock() {
             const now = new Date();
-            const optionsDate = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
-            document.getElementById('date-display').innerText = now.toLocaleDateString('id-ID', optionsDate);
+            document.getElementById('date-display').innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
             document.getElementById('time-display').innerText = now.toLocaleTimeString('id-ID', { hour12: false });
         }
         setInterval(updateClock, 1000);
         updateClock();
 
-        // ================= RENDER UI KOLAM =================
         const pondsContainer = document.getElementById('ponds-container');
         for (let i = 1; i <= 3; i++) {
             pondsContainer.innerHTML += `
                 <div class="pond-card" id="pond-${i}">
-                    <div class="pond-header">
-                        <h2>Kolam ${i}</h2>
-                        <div class="water-level">Level Air<br><span id="level-k${i}">--%</span></div>
-                    </div>
-                    
+                    <div class="pond-header"><h2>Kolam ${i}</h2><div class="water-level">Level Air<br><span id="level-k${i}">--%</span></div></div>
                     <div class="status-row"><span>Air Masuk :</span><span id="text-in-k${i}">OFF</span></div>
                     <div class="status-row"><span>Air Keluar :</span><span id="text-out-k${i}">OFF</span></div>
                     <div class="status-row"><span>Pakan :</span><span id="text-feed-k${i}">Tertutup</span></div>
-                    
                     <div class="control-section">
                         <h3>Kontrol Manual</h3>
                         <div class="toggles">
-                            <div class="toggle-btn">
-                                Air Masuk
-                                <label class="switch">
-                                    <input type="checkbox" id="toggle-in-k${i}" onchange="sendRelayCommand(${i}, 'in', this.checked)">
-                                    <span class="slider green"></span>
-                                </label>
-                            </div>
-                            <div class="toggle-btn">
-                                Air Keluar
-                                <label class="switch">
-                                    <input type="checkbox" id="toggle-out-k${i}" onchange="sendRelayCommand(${i}, 'out', this.checked)">
-                                    <span class="slider red"></span>
-                                </label>
-                            </div>
-                            <div class="toggle-btn">
-                                Pakan
-                                <label class="switch">
-                                    <input type="checkbox" id="toggle-feed-k${i}" onchange="sendServoCommand(${i}, this.checked)">
-                                    <span class="slider yellow"></span>
-                                </label>
-                            </div>
+                            <div class="toggle-btn">Air Masuk<label class="switch"><input type="checkbox" id="toggle-in-k${i}" onchange="sendRelayCommand(${i}, 'in', this.checked)"><span class="slider green"></span></label></div>
+                            <div class="toggle-btn">Air Keluar<label class="switch"><input type="checkbox" id="toggle-out-k${i}" onchange="sendRelayCommand(${i}, 'out', this.checked)"><span class="slider red"></span></label></div>
+                            <div class="toggle-btn">Pakan<label class="switch"><input type="checkbox" id="toggle-feed-k${i}" onchange="sendServoCommand(${i}, this.checked)"><span class="slider yellow"></span></label></div>
                         </div>
                     </div>
-
                     <div class="schedule-section">
                         <h3>Jadwal Pakan</h3>
                         <div class="schedule-row"><span>Jadwal 1 :</span> <input type="time" id="sch-k${i}-0" step="1"></div>
@@ -270,129 +101,63 @@
             `;
         }
 
-        // ================= FUNGSI UPDATE UI =================
         function updateUI(data) {
             if (data.feed_level !== undefined) {
-                document.getElementById('global-feed-level').innerText = data.feed_level >= 0 ? `${data.feed_level}%` : "--%";
+                document.getElementById('global-feed-level').innerText = `${data.feed_level}%`;
             }
-
             for (let i = 1; i <= 3; i++) {
                 let pondData = data[`pond${i}`];
                 if (pondData) {
-                    document.getElementById(`level-k${i}`).innerText = pondData.level >= 0 ? `${pondData.level}%` : "--%";
+                    document.getElementById(`level-k${i}`).innerText = `${pondData.level}%`;
+                    
+                    // Memperbaiki teks status agar sinkron dengan nilai ON/OFF
                     document.getElementById(`text-in-k${i}`).innerText = pondData.in ? "ON" : "OFF";
                     document.getElementById(`text-out-k${i}`).innerText = pondData.out ? "ON" : "OFF";
                     document.getElementById(`text-feed-k${i}`).innerText = pondData.feed ? "Terbuka" : "Tertutup";
 
-                    let inToggle = document.getElementById(`toggle-in-k${i}`);
-                    let outToggle = document.getElementById(`toggle-out-k${i}`);
-                    let feedToggle = document.getElementById(`toggle-feed-k${i}`);
-                    
-                    if (inToggle.checked !== pondData.in) inToggle.checked = pondData.in;
-                    if (outToggle.checked !== pondData.out) outToggle.checked = pondData.out;
-                    if (feedToggle.checked !== pondData.feed) feedToggle.checked = pondData.feed;
-                }
-
-                let schedData = data[`schedule${i}`];
-                if (schedData) {
-                    for(let j=0; j<3; j++) {
-                        let el = document.getElementById(`sch-k${i}-${j}`);
-                        if (document.activeElement !== el && schedData[j]) { 
-                            el.value = schedData[j];
-                        }
-                    }
+                    document.getElementById(`toggle-in-k${i}`).checked = pondData.in;
+                    document.getElementById(`toggle-out-k${i}`).checked = pondData.out;
+                    document.getElementById(`toggle-feed-k${i}`).checked = pondData.feed;
                 }
             }
         }
 
-        window.onload = () => {
-            const cachedData = localStorage.getItem('legale_last_status');
-            if (cachedData) {
-                try {
-                    updateUI(JSON.parse(cachedData));
-                } catch(e) {}
-            }
-        };
-
-        // ================= MQTT KONFIGURASI =================
         const mqttHost = "15bd2c53c9fd47e5a4502e8d9c51bc80.s1.eu.hivemq.cloud";
-        const mqttPort = 8884; // Port WebSocket Secure (WSS) standar HiveMQ
-        const mqttUser = "LeGaTech.id";
-        const mqttPass = "LeleGalon2026";
-        const clientId = "WebClient_" + Math.random().toString(16).substr(2, 8);
-        
-        let mqttClient = new Paho.MQTT.Client(mqttHost, mqttPort, "/mqtt", clientId);
+        const mqttPort = 8884;
+        let mqttClient = new Paho.MQTT.Client(mqttHost, mqttPort, "/mqtt", "WebClient_" + Math.random().toString(16).substr(2, 8));
 
-        mqttClient.onConnectionLost = onConnectionLost;
-        mqttClient.onMessageArrived = onMessageArrived;
+        mqttClient.onConnectionLost = (res) => { document.getElementById("mqtt-status").innerText = "Terputus"; document.getElementById("mqtt-status").className = "status-terputus"; };
+        mqttClient.onMessageArrived = (msg) => { if (msg.destinationName === "legale/status") updateUI(JSON.parse(msg.payloadString)); };
 
-        const options = {
+        mqttClient.connect({
             useSSL: true,
-            userName: mqttUser,
-            password: mqttPass,
-            onSuccess: onConnect,
-            onFailure: function (e) {
-                setTimeout(() => mqttClient.connect(options), 5000);
+            userName: "LeGaTech.id",
+            password: "LeleGalon2026",
+            onSuccess: () => {
+                document.getElementById("mqtt-status").innerText = "Terhubung";
+                document.getElementById("mqtt-status").className = "status-terhubung";
+                mqttClient.subscribe("legale/status");
             }
-        };
+        });
 
-        mqttClient.connect(options);
-
-        function onConnect() {
-            const statusEl = document.getElementById("mqtt-status");
-            statusEl.innerText = "Terhubung";
-            statusEl.className = "status-terhubung";
-            mqttClient.subscribe("legale/status");
+        function sendRelayCommand(pondNum, type, state) {
+            let ch = ((pondNum - 1) * 2) + (type === 'in' ? 0 : 1);
+            publishCmd({ action: "relay", ch: ch, state: state });
         }
 
-        function onConnectionLost(responseObject) {
-            const statusEl = document.getElementById("mqtt-status");
-            statusEl.innerText = "Terputus";
-            statusEl.className = "status-terputus";
-            if (responseObject.errorCode !== 0) {
-                setTimeout(() => mqttClient.connect(options), 5000);
-            }
+        function sendServoCommand(pondNum, state) {
+            publishCmd({ action: "servo", pond: pondNum - 1, state: state });
         }
 
-        function onMessageArrived(message) {
-            if (message.destinationName === "legale/status") {
-                try {
-                    const data = JSON.parse(message.payloadString);
-                    localStorage.setItem('legale_last_status', message.payloadString);
-                    updateUI(data);
-                } catch(e) {}
-            }
-        }
-
-        function sendRelayCommand(pondNumber, type, state) {
-            let pondIndex = pondNumber - 1;
-            let channel = (pondIndex * 2) + (type === 'in' ? 0 : 1);
-            let payload = { action: "relay", ch: channel, state: state };
-            publishCmd(payload);
-        }
-
-        function sendServoCommand(pondNumber, state) {
-            let pondIndex = pondNumber - 1;
-            let payload = { action: "servo", pond: pondIndex, state: state };
-            publishCmd(payload);
-        }
-
-        function saveSchedules(pondNumber) {
-            let pondIndex = pondNumber - 1;
-            let successCount = 0;
-            
+        function saveSchedules(pondNum) {
             for(let j=0; j<3; j++) {
-                let timeVal = document.getElementById(`sch-k${pondNumber}-${j}`).value;
+                let timeVal = document.getElementById(`sch-k${pondNum}-${j}`).value;
                 if(timeVal) {
-                    if(timeVal.length === 5) timeVal += ":00"; 
-                    let payload = { action: "schedule", pond: pondIndex, index: j, time: timeVal };
-                    publishCmd(payload);
-                    successCount++;
+                    if(timeVal.length === 5) timeVal += ":00";
+                    publishCmd({ action: "schedule", pond: pondNum - 1, index: j, time: timeVal });
                 }
             }
-            if(successCount > 0) {
-                alert(`✓ ${successCount} Jadwal Kolam ${pondNumber} berhasil disimpan!`);
-            }
+            alert(`Jadwal Kolam ${pondNum} disimpan!`);
         }
 
         function publishCmd(obj) {
@@ -400,8 +165,6 @@
                 let message = new Paho.MQTT.Message(JSON.stringify(obj));
                 message.destinationName = "legale/cmd";
                 mqttClient.send(message);
-            } else {
-                alert("Gagal mengirim perintah: Terputus dari Cloud.");
             }
         }
     </script>
