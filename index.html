@@ -18,7 +18,6 @@
             padding: 20px;
             color: #000;
         }
-        /* Header Section */
         .header {
             display: flex;
             justify-content: space-between;
@@ -36,7 +35,7 @@
             height: 60px;
             border-radius: 30px;
             border: 3px solid #000;
-            background-color: white; /* Memberi dasar putih agar logo terlihat jelas */
+            background-color: white;
         }
         .feed-level {
             text-align: right;
@@ -47,7 +46,6 @@
             font-size: 2rem;
             margin: 0;
         }
-        /* Title Section */
         .title-section {
             text-align: center;
             margin-bottom: 30px;
@@ -63,7 +61,6 @@
         .status-terputus { color: #E74C3C; }
         .status-terhubung { color: #27AE60; }
         
-        /* Ponds Container */
         .ponds-container {
             display: flex;
             justify-content: space-around;
@@ -89,7 +86,6 @@
         .pond-header h2 { margin: 0; font-size: 2rem; }
         .water-level { text-align: center; font-weight: bold; font-size: 1.2rem; }
         
-        /* Status Text */
         .status-row {
             display: flex;
             justify-content: space-between;
@@ -98,7 +94,6 @@
             margin-bottom: 5px;
         }
         
-        /* Control Section */
         .control-section, .schedule-section {
             border-top: var(--box-border);
             margin-top: 15px;
@@ -120,7 +115,6 @@
             font-weight: bold;
         }
         
-        /* Custom Checkbox as Switch */
         .switch {
             position: relative;
             display: inline-block;
@@ -152,7 +146,6 @@
         input:checked + .slider.yellow { background-color: #F1C40F; }
         input:checked + .slider:before { transform: translateX(26px); }
         
-        /* Schedule Section */
         .schedule-row {
             display: flex;
             justify-content: space-between;
@@ -197,7 +190,6 @@
             <div id="time-display" class="clock-time">--:--:--</div>
         </div>
         <div class="logos">
-            <!-- Pastikan nama file sesuai dengan yang Anda lampirkan -->
             <img src="Cuplikan layar 2026-08-10 011437.png" alt="Logos Institusi">
         </div>
         <div class="feed-level">
@@ -213,9 +205,7 @@
     </div>
 
     <!-- Ponds -->
-    <div class="ponds-container" id="ponds-container">
-        <!-- JS akan me-render UI di sini -->
-    </div>
+    <div class="ponds-container" id="ponds-container"></div>
 
     <script>
         // ================= JAM & TANGGAL =================
@@ -280,9 +270,8 @@
             `;
         }
 
-        // ================= FUNGSI UPDATE UI (DARI CACHE ATAU MQTT) =================
+        // ================= FUNGSI UPDATE UI =================
         function updateUI(data) {
-            // Update Global Feed (Membutuhkan modifikasi ESP32 untuk mengirim feed_level)
             if (data.feed_level !== undefined) {
                 document.getElementById('global-feed-level').innerText = data.feed_level >= 0 ? `${data.feed_level}%` : "--%";
             }
@@ -290,13 +279,11 @@
             for (let i = 1; i <= 3; i++) {
                 let pondData = data[`pond${i}`];
                 if (pondData) {
-                    // Update Text Status
                     document.getElementById(`level-k${i}`).innerText = pondData.level >= 0 ? `${pondData.level}%` : "--%";
                     document.getElementById(`text-in-k${i}`).innerText = pondData.in ? "ON" : "OFF";
                     document.getElementById(`text-out-k${i}`).innerText = pondData.out ? "ON" : "OFF";
                     document.getElementById(`text-feed-k${i}`).innerText = pondData.feed ? "Terbuka" : "Tertutup";
 
-                    // Update Toggles secara pintar (Hanya ganti jika nilainya berbeda, menghindari kedipan saat diklik)
                     let inToggle = document.getElementById(`toggle-in-k${i}`);
                     let outToggle = document.getElementById(`toggle-out-k${i}`);
                     let feedToggle = document.getElementById(`toggle-feed-k${i}`);
@@ -306,12 +293,10 @@
                     if (feedToggle.checked !== pondData.feed) feedToggle.checked = pondData.feed;
                 }
 
-                // Update Jadwal
                 let schedData = data[`schedule${i}`];
                 if (schedData) {
                     for(let j=0; j<3; j++) {
                         let el = document.getElementById(`sch-k${i}-${j}`);
-                        // Hindari menimpa field input jadwal jika user sedang mengetik di dalamnya
                         if (document.activeElement !== el && schedData[j]) { 
                             el.value = schedData[j];
                         }
@@ -320,23 +305,18 @@
             }
         }
 
-        // ================= LOAD CACHE SAAT HALAMAN REFRESH =================
-        // Ini memastikan data tidak hilang selama 0-5 detik sebelum MQTT masuk
         window.onload = () => {
             const cachedData = localStorage.getItem('legale_last_status');
             if (cachedData) {
                 try {
                     updateUI(JSON.parse(cachedData));
-                    console.log("Data dimuat dari Local Storage.");
-                } catch(e) {
-                    console.error("Gagal memuat cache lokal.", e);
-                }
+                } catch(e) {}
             }
         };
 
         // ================= MQTT KONFIGURASI =================
         const mqttHost = "15bd2c53c9fd47e5a4502e8d9c51bc80.s1.eu.hivemq.cloud";
-        const mqttPort = 8884; // Port aman WSS untuk browser
+        const mqttPort = 8884; // Port WebSocket Secure (WSS) standar HiveMQ
         const mqttUser = "LeGaTech.id";
         const mqttPass = "LeleGalon2026";
         const clientId = "WebClient_" + Math.random().toString(16).substr(2, 8);
@@ -352,8 +332,7 @@
             password: mqttPass,
             onSuccess: onConnect,
             onFailure: function (e) {
-                console.log("Koneksi gagal", e);
-                setTimeout(() => mqttClient.connect(options), 5000); // Reconnect otomatis
+                setTimeout(() => mqttClient.connect(options), 5000);
             }
         };
 
@@ -364,7 +343,6 @@
             statusEl.innerText = "Terhubung";
             statusEl.className = "status-terhubung";
             mqttClient.subscribe("legale/status");
-            console.log("MQTT Terhubung!");
         }
 
         function onConnectionLost(responseObject) {
@@ -376,30 +354,19 @@
             }
         }
 
-        // ================= TERIMA DATA DARI ESP32 =================
         function onMessageArrived(message) {
             if (message.destinationName === "legale/status") {
                 try {
                     const data = JSON.parse(message.payloadString);
-                    
-                    // Simpan data terbaru ke Local Storage agar tidak hilang saat refresh
                     localStorage.setItem('legale_last_status', message.payloadString);
-                    
-                    // Update tampilan
                     updateUI(data);
-
-                } catch(e) {
-                    console.log("JSON Parse Error", e);
-                }
+                } catch(e) {}
             }
         }
 
-        // ================= KIRIM PERINTAH KE ESP32 =================
         function sendRelayCommand(pondNumber, type, state) {
-            // Mapping channel sesuai array di ESP32
             let pondIndex = pondNumber - 1;
             let channel = (pondIndex * 2) + (type === 'in' ? 0 : 1);
-            
             let payload = { action: "relay", ch: channel, state: state };
             publishCmd(payload);
         }
@@ -415,10 +382,8 @@
             let successCount = 0;
             
             for(let j=0; j<3; j++) {
-                // Fix pembacaan ID elemen
                 let timeVal = document.getElementById(`sch-k${pondNumber}-${j}`).value;
                 if(timeVal) {
-                    // Tambahkan detik jika format dari browser hanya HH:MM
                     if(timeVal.length === 5) timeVal += ":00"; 
                     let payload = { action: "schedule", pond: pondIndex, index: j, time: timeVal };
                     publishCmd(payload);
@@ -426,9 +391,7 @@
                 }
             }
             if(successCount > 0) {
-                alert(`✓ ${successCount} Jadwal Kolam ${pondNumber} berhasil dikirim ke perangkat!`);
-            } else {
-                alert(`Tidak ada jadwal yang diisi untuk Kolam ${pondNumber}.`);
+                alert(`✓ ${successCount} Jadwal Kolam ${pondNumber} berhasil disimpan!`);
             }
         }
 
@@ -437,9 +400,8 @@
                 let message = new Paho.MQTT.Message(JSON.stringify(obj));
                 message.destinationName = "legale/cmd";
                 mqttClient.send(message);
-                console.log("Command Terkirim:", obj);
             } else {
-                alert("Gagal mengirim perintah: Terputus dari Cloud. Tunggu sebentar.");
+                alert("Gagal mengirim perintah: Terputus dari Cloud.");
             }
         }
     </script>
